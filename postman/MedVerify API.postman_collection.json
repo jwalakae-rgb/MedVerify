@@ -1,0 +1,537 @@
+{
+  "info": {
+    "_postman_id": "9b213a46-8e68-4984-8817-5e5991fe336b",
+    "name": "MedVerify API",
+    "description": "MedVerify Doctor and Medical Student Verification System API collection.\n\nEnvironment variables used:\n- {{baseUrl}} (e.g. http://localhost:5000)\n- {{token}} (automatically populated by Login User Tests script)\n- {{verificationId}} (verification request ObjectId)\n- {{institutionId}} (active Institution ObjectId)\n\nNote: Admin Verification endpoints are not yet implemented in the backend and are therefore not populated with fabricated routes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60427878",
+    "_collection_link": "https://go.postman.co/collection/60427878-9b213a46-8e68-4984-8817-5e5991fe336b?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "description": "Public authentication and health check endpoints.",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Health check returns success true\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.success).to.eql(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Password is not returned in response\", function () {",
+                  "    pm.expect(response.data?.user?.password).to.be.undefined;",
+                  "});",
+                  "",
+                  "const token =",
+                  "    response.data?.token ||",
+                  "    response.data?.accessToken ||",
+                  "    response.token ||",
+                  "    response.accessToken;",
+                  "",
+                  "if (token) {",
+                  "    pm.environment.set(\"token\", token);",
+                  "    console.log(\"JWT token saved from registration response.\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"fullName\": \"Test Doctor\",\r\n  \"email\": \"testdoctor@example.com\",\r\n  \"password\": \"TestDoctor@123\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Password is not returned in response\", function () {",
+                  "    pm.expect(response.data?.user?.password).to.be.undefined;",
+                  "});",
+                  "",
+                  "const token =",
+                  "    response.data?.token ||",
+                  "    response.data?.accessToken ||",
+                  "    response.token ||",
+                  "    response.accessToken;",
+                  "",
+                  "if (token) {",
+                  "    pm.environment.set(\"token\", token);",
+                  "    console.log(\"JWT token saved successfully.\");",
+                  "} else {",
+                  "    console.error(\"JWT token not found in login response.\");",
+                  "}",
+                  "",
+                  "pm.test(\"JWT token extracted and saved to environment\", function () {",
+                  "    pm.expect(token).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.expect(pm.environment.get(\"token\")).to.eql(token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"testdoctor@example.com\",\r\n    \"password\": \"TestDoctor@123\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "User Verification",
+      "description": "Protected applicant verification endpoints requiring Bearer {{token}}.",
+      "item": [
+        {
+          "name": "Get My Verification Requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains data array\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.success).to.eql(true);",
+                  "    pm.expect(response.data).to.be.an(\"array\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/verifications/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "verifications",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Submit Doctor Verification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"New verification starts with PENDING status\", function () {",
+                  "    pm.expect(response.success).to.eql(true);",
+                  "    pm.expect(response.data?.status).to.eql(\"PENDING\");",
+                  "});",
+                  "",
+                  "const createdId = response.data?._id || response.data?.id;",
+                  "if (createdId) {",
+                  "    pm.environment.set(\"verificationId\", createdId);",
+                  "    console.log(\"verificationId saved:\", createdId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"verificationType\": \"DOCTOR\",\r\n  \"personalDetails\": {\r\n    \"fullName\": \"Test Doctor\"\r\n  },\r\n  \"academicDetails\": {\r\n    \"collegeId\": \"{{institutionId}}\",\r\n    \"course\": \"MBBS\"\r\n  },\r\n  \"professionalDetails\": {\r\n    \"registrationId\": \"TEST-MCI-2026\"\r\n  }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/verifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "verifications"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Submit Medical Student Verification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"New student verification starts with PENDING status\", function () {",
+                  "    pm.expect(response.success).to.eql(true);",
+                  "    pm.expect(response.data?.verificationType).to.eql(\"MEDICAL_STUDENT\");",
+                  "    pm.expect(response.data?.status).to.eql(\"PENDING\");",
+                  "});",
+                  "",
+                  "const createdId = response.data?._id || response.data?.id;",
+                  "if (createdId) {",
+                  "    pm.environment.set(\"verificationId\", createdId);",
+                  "    console.log(\"verificationId saved:\", createdId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"verificationType\": \"MEDICAL_STUDENT\",\r\n  \"personalDetails\": {\r\n    \"fullName\": \"Test Medical Student\"\r\n  },\r\n  \"academicDetails\": {\r\n    \"collegeId\": \"{{institutionId}}\",\r\n    \"course\": \"MBBS\",\r\n    \"graduationYear\": 2027\r\n  },\r\n  \"professionalDetails\": {\r\n    \"registrationId\": \"STU-MED-2026-001\"\r\n  },\r\n  \"contactDetails\": {\r\n    \"email\": \"teststudent@example.com\",\r\n    \"phone\": \"+919876543210\"\r\n  }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/verifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "verifications"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Verification Details",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains matching verification details\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.success).to.eql(true);",
+                  "    pm.expect(response.data?._id).to.eql(pm.environment.get(\"verificationId\"));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/verifications/{{verificationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "verifications",
+                "{{verificationId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Verification History",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains history array\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.success).to.eql(true);",
+                  "    pm.expect(response.data).to.be.an(\"array\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/verifications/{{verificationId}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "verifications",
+                "{{verificationId}}",
+                "history"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Verification Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 when NEEDS_MORE_INFO or 400 when status disallows edit\", function () {",
+                  "    pm.expect([200, 400]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"personalDetails\": {\r\n    \"fullName\": \"Test Doctor Updated\"\r\n  },\r\n  \"academicDetails\": {\r\n    \"collegeId\": \"{{institutionId}}\",\r\n    \"course\": \"MBBS, MD\"\r\n  },\r\n  \"professionalDetails\": {\r\n    \"registrationId\": \"TEST-MCI-2026-UPDATED\"\r\n  },\r\n  \"contactDetails\": {\r\n    \"phone\": \"+919876543210\"\r\n  }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/verifications/{{verificationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "verifications",
+                "{{verificationId}}"
+              ]
+            },
+            "description": "Updates an existing verification request owned by the authenticated user. Backend rule (verificationService.js): only requests in NEEDS_MORE_INFO status can be edited (transitions back to PENDING and logs RESUBMITTED in VerificationHistory). Requests in PENDING or other statuses return 400."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin Verification",
+      "description": "Pending implementation in backend. The following endpoints are NOT implemented yet in server/routes/, server/controllers/, or server/services/:\n- Get All Verification Requests (GET)\n- Get Verification Details for any applicant (GET)\n- Approve Verification (POST)\n- Reject Verification (POST)\n- Request More Information (POST)\n\nNote: server/middleware/roleMiddleware.js exists, but no admin/reviewer routes are registered.",
+      "item": []
+    }
+  ]
+}
